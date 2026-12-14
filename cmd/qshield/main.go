@@ -15,14 +15,15 @@ import (
 	"github.com/lamin-16/q-shield/internal/scanners/source"
 )
 
-var version = "0.6.0-dev"
+var version = "0.7.0-dev"
 
-const usage = "usage: qshield version | rules | check <algorithm> | scan [--json|--sarif|--cbom] <path> | tls <host[:port]>"
+const usage = "usage: qshield version | rules | check <algorithm> | scan [--json|--sarif|--cbom|--html] <path> | tls <host[:port]>"
 
 var formats = map[string]func(io.Writer, string, int, []engine.Finding) error{
 	"--json":  report.WriteJSON,
 	"--sarif": report.WriteSARIF,
 	"--cbom":  report.WriteCBOM,
+	"--html":  report.WriteHTML,
 }
 
 func describe(a rules.Algorithm) string {

@@ -1,0 +1,35 @@
+name: Q-Shield PQC Scan
+description: Scan a repository for quantum-vulnerable cryptography
+inputs:
+  path:
+    description: Directory to scan
+    default: "."
+  fail-on-findings:
+    description: Fail the job if anything is found
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v6
+      with:
+        go-version: stable
+        cache: false
+    - shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL: ${{ inputs.fail-on-findings }}
+      run: |
+        (cd "$GITHUB_ACTION_PATH" && go build -o "$RUNNER_TEMP/qshield" ./cmd/qshield)
+        out="$RUNNER_TEMP/qshield-reports"
+        mkdir -p "$out"
+        for pair in sarif:report.sarif cbom:cbom.cdx.json html:report.html; do
+          code=0
+          "$RUNNER_TEMP/qshield" scan "--${pair%%:*}" "$SCAN_PATH" > "$out/${pair#*:}" || code=$?
+          [ "$code" -le 1 ] || exit "$code"
+        done
+        [ "$FAIL" != "true" ] || [ "$code" -eq 0 ]
+    - uses: actions/upload-artifact@v6
+      if: always()
+      with:
+        name: qshield-reports
+        path: ${{ runner.temp }}/qshield-reports
