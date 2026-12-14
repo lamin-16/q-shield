@@ -1,0 +1,3 @@
+.PHONY: build test
+build: ; go build -o bin/qshield ./cmd/qshield
+test: ; go vet ./... && go test ./...
