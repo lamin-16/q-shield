@@ -15,6 +15,7 @@ type Finding struct {
 	Replacements []string       `json:"replacements"`
 	File         string         `json:"file"`
 	Line         int            `json:"line"`
+	Match        string         `json:"match"`
 }
 
 // NewFinding builds a finding for an algorithm detected at file:line.

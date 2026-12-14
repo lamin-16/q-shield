@@ -6,15 +6,40 @@ import (
 	"os"
 	"strings"
 
+	"github.com/lamin-16/q-shield/internal/report"
 	"github.com/lamin-16/q-shield/internal/rules"
+	"github.com/lamin-16/q-shield/internal/scanners/source"
 )
 
-var version = "0.2.0-dev"
+var version = "0.3.0-dev"
 
-const usage = "usage: qshield version | rules | check <algorithm>"
+const usage = "usage: qshield version | rules | check <algorithm> | scan [--json] <path>"
 
 func describe(a rules.Algorithm) string {
 	return fmt.Sprintf("%-15s %-8s %-16s -> %s", a.Name, a.Severity, a.Threat, strings.Join(a.Replacements, ", "))
+}
+
+func scan(path string, asJSON bool, out io.Writer) int {
+	findings, files, err := source.Scan(path)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 2
+	}
+	if asJSON {
+		if err := report.WriteJSON(out, version, files, findings); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			return 2
+		}
+	} else {
+		for _, f := range findings {
+			fmt.Fprintf(out, "%-8s %-14s %s:%d (%s)\n", f.Severity, f.Algorithm, f.File, f.Line, f.Match)
+		}
+		fmt.Fprintf(out, "%d findings in %d files\n", len(findings), files)
+	}
+	if len(findings) > 0 {
+		return 1
+	}
+	return 0
 }
 
 func run(args []string, out io.Writer) int {
@@ -35,6 +60,10 @@ func run(args []string, out io.Writer) int {
 		}
 		fmt.Fprintln(out, describe(a))
 		return 1
+	case len(args) == 2 && args[0] == "scan":
+		return scan(args[1], false, out)
+	case len(args) == 3 && args[0] == "scan" && args[1] == "--json":
+		return scan(args[2], true, out)
 	}
 	fmt.Fprintln(out, usage)
 	return 2
