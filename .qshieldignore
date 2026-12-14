@@ -4,3 +4,5 @@ testdata/
 internal/rules/
 internal/scanners/
 internal/report/cbom.go
+lab/
+internal/roadmap/

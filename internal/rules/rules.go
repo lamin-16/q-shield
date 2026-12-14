@@ -40,7 +40,7 @@ var catalog = []Algorithm{
 	{"dh", "Diffie-Hellman", Shor, Critical, []string{mlkem}, []string{"dhe", "diffie-hellman"}},
 	{"ecdh", "ECDH", Shor, Critical, []string{mlkem}, []string{"ecdhe", "ecdh-es"}},
 	{"x25519", "X25519/X448", Shor, Critical, []string{mlkem}, []string{"x448", "curve25519"}},
-	{"ecdsa", "ECDSA", Shor, High, []string{mldsa, slhdsa}, []string{"es256", "es384", "es512", "es256k", "secp256k1", "ecrecover"}},
+	{"ecdsa", "ECDSA", Shor, High, []string{mldsa, slhdsa}, []string{"es256", "es384", "es512", "es256k", "secp256k1", "ecrecover", "ecc-nist-p256", "ecc-nist-p384", "ecc-nist-p521", "ecc-secg-p256k1"}},
 	{"ed25519", "EdDSA", Shor, High, []string{mldsa, slhdsa}, []string{"ed448", "eddsa", "ssh-ed25519"}},
 	{"dsa", "DSA", Shor, High, []string{mldsa, slhdsa}, []string{"ssh-dss"}},
 	{"sha1", "SHA-1", Classical, High, []string{sha}, []string{"sha-1"}},
