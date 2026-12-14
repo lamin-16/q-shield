@@ -5,24 +5,26 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/lamin-16/q-shield/internal/engine"
 	"github.com/lamin-16/q-shield/internal/report"
 	"github.com/lamin-16/q-shield/internal/rules"
 	"github.com/lamin-16/q-shield/internal/scanners/certs"
+	"github.com/lamin-16/q-shield/internal/scanners/jwt"
 	"github.com/lamin-16/q-shield/internal/scanners/source"
 )
 
-var version = "0.4.0-dev"
+var version = "0.5.0-dev"
 
-const usage = "usage: qshield version | rules | check <algorithm> | scan [--json] <path>"
+const usage = "usage: qshield version | rules | check <algorithm> | scan [--json] <path> | tls <host[:port]>"
 
 func describe(a rules.Algorithm) string {
 	return fmt.Sprintf("%-15s %-8s %-16s -> %s", a.Name, a.Severity, a.Threat, strings.Join(a.Replacements, ", "))
 }
 
 func scan(path string, asJSON bool, out io.Writer) int {
-	findings, files, err := engine.Run(path, source.Scanner{}, certs.Scanner{})
+	findings, files, err := engine.Run(path, source.Scanner{}, certs.Scanner{}, jwt.Scanner{})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 2
@@ -37,6 +39,22 @@ func scan(path string, asJSON bool, out io.Writer) int {
 			fmt.Fprintf(out, "%-8s %-14s %s:%d (%s)\n", f.Severity, f.Algorithm, f.File, f.Line, f.Match)
 		}
 		fmt.Fprintf(out, "%d findings in %d files\n", len(findings), files)
+	}
+	if len(findings) > 0 {
+		return 1
+	}
+	return 0
+}
+
+func probe(address string, out io.Writer) int {
+	findings, summary, err := certs.ProbeTLS(address, 10*time.Second)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 2
+	}
+	fmt.Fprintln(out, summary)
+	for _, f := range findings {
+		fmt.Fprintf(out, "%-8s %-14s %s\n", f.Severity, f.Algorithm, f.Match)
 	}
 	if len(findings) > 0 {
 		return 1
@@ -66,6 +84,8 @@ func run(args []string, out io.Writer) int {
 		return scan(args[1], false, out)
 	case len(args) == 3 && args[0] == "scan" && args[1] == "--json":
 		return scan(args[2], true, out)
+	case len(args) == 2 && args[0] == "tls":
+		return probe(args[1], out)
 	}
 	fmt.Fprintln(out, usage)
 	return 2
