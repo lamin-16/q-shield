@@ -1,0 +1,6 @@
+# Rule catalog, detection code and intentionally vulnerable fixtures
+testdata/
+*_test.go
+internal/rules/
+internal/scanners/
+internal/report/cbom.go

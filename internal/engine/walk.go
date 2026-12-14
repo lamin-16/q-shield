@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 )
 
@@ -20,11 +22,27 @@ var skipDirs = map[string]bool{
 
 // Run walks root and hands each file to every scanner that wants it.
 func Run(root string, scanners ...Scanner) ([]Finding, int, error) {
+	patterns, err := loadIgnore(root)
+	if err != nil {
+		return nil, 0, err
+	}
 	findings := []Finding{}
-	files := 0
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	files, skipped := 0, 0
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil || rel == "." {
+			rel = d.Name()
+		}
+		rel = filepath.ToSlash(rel)
+		if path != root && ignored(patterns, rel, d.IsDir()) {
+			skipped++
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
 		}
 		if d.IsDir() {
 			if path != root && skipDirs[d.Name()] {
@@ -42,17 +60,13 @@ func Run(root string, scanners ...Scanner) ([]Finding, int, error) {
 		if info.Size() > maxSize {
 			return nil
 		}
-		rel, err := filepath.Rel(root, path)
-		if err != nil || rel == "." {
-			rel = d.Name()
-		}
 		scanned := false
 		for _, s := range scanners {
 			if !s.Wants(d.Name()) {
 				continue
 			}
 			scanned = true
-			found, err := s.ScanFile(path, filepath.ToSlash(rel))
+			found, err := s.ScanFile(path, rel)
 			if err != nil {
 				return err
 			}
@@ -63,5 +77,8 @@ func Run(root string, scanners ...Scanner) ([]Finding, int, error) {
 		}
 		return nil
 	})
+	if skipped > 0 {
+		fmt.Fprintf(os.Stderr, "qshield: %d paths skipped by %s\n", skipped, ignoreFile)
+	}
 	return findings, files, err
 }
