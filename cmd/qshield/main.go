@@ -15,22 +15,28 @@ import (
 	"github.com/lamin-16/q-shield/internal/scanners/source"
 )
 
-var version = "0.5.0-dev"
+var version = "0.6.0-dev"
 
-const usage = "usage: qshield version | rules | check <algorithm> | scan [--json] <path> | tls <host[:port]>"
+const usage = "usage: qshield version | rules | check <algorithm> | scan [--json|--sarif|--cbom] <path> | tls <host[:port]>"
+
+var formats = map[string]func(io.Writer, string, int, []engine.Finding) error{
+	"--json":  report.WriteJSON,
+	"--sarif": report.WriteSARIF,
+	"--cbom":  report.WriteCBOM,
+}
 
 func describe(a rules.Algorithm) string {
 	return fmt.Sprintf("%-15s %-8s %-16s -> %s", a.Name, a.Severity, a.Threat, strings.Join(a.Replacements, ", "))
 }
 
-func scan(path string, asJSON bool, out io.Writer) int {
+func scan(path, format string, out io.Writer) int {
 	findings, files, err := engine.Run(path, source.Scanner{}, certs.Scanner{}, jwt.Scanner{})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 2
 	}
-	if asJSON {
-		if err := report.WriteJSON(out, version, files, findings); err != nil {
+	if write, ok := formats[format]; ok {
+		if err := write(out, version, files, findings); err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			return 2
 		}
@@ -81,9 +87,9 @@ func run(args []string, out io.Writer) int {
 		fmt.Fprintln(out, describe(a))
 		return 1
 	case len(args) == 2 && args[0] == "scan":
-		return scan(args[1], false, out)
-	case len(args) == 3 && args[0] == "scan" && args[1] == "--json":
-		return scan(args[2], true, out)
+		return scan(args[1], "", out)
+	case len(args) == 3 && args[0] == "scan" && formats[args[1]] != nil:
+		return scan(args[2], args[1], out)
 	case len(args) == 2 && args[0] == "tls":
 		return probe(args[1], out)
 	}
