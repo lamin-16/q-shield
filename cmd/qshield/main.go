@@ -6,12 +6,14 @@ import (
 	"os"
 	"strings"
 
+	"github.com/lamin-16/q-shield/internal/engine"
 	"github.com/lamin-16/q-shield/internal/report"
 	"github.com/lamin-16/q-shield/internal/rules"
+	"github.com/lamin-16/q-shield/internal/scanners/certs"
 	"github.com/lamin-16/q-shield/internal/scanners/source"
 )
 
-var version = "0.3.0-dev"
+var version = "0.4.0-dev"
 
 const usage = "usage: qshield version | rules | check <algorithm> | scan [--json] <path>"
 
@@ -20,7 +22,7 @@ func describe(a rules.Algorithm) string {
 }
 
 func scan(path string, asJSON bool, out io.Writer) int {
-	findings, files, err := source.Scan(path)
+	findings, files, err := engine.Run(path, source.Scanner{}, certs.Scanner{})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 2
