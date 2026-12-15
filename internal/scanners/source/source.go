@@ -18,7 +18,7 @@ var (
 	postQuantum = regexp.MustCompile(`(?i)ml[-_]?kem|ml[-_]?dsa|slh[-_]?dsa|kyber|dilithium|sphincs|sntrup`)
 )
 
-var extensions = set(".go .py .js .mjs .ts .tsx .jsx .java .kt .cs .rb .php .rs .c .h .cpp .swift .sol .sh .yaml .yml .json .toml .conf .tf")
+var extensions = set(".go .py .js .mjs .ts .tsx .jsx .java .kt .cs .rb .php .rs .c .h .cpp .swift .sol .sh .yaml .yml .json .toml .conf .tf .html .vue .svelte .cjs .mojo")
 
 func set(words string) map[string]bool {
 	m := map[string]bool{}
