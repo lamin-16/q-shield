@@ -11,8 +11,15 @@ import (
 	"github.com/lamin-16/q-shield/internal/rules"
 )
 
-// ProbeTLS does one handshake and reports key exchange, cipher and certificate.
-func ProbeTLS(address string, timeout time.Duration) ([]engine.Finding, string, error) {
+// Handshake is what one TLS handshake reveals.
+type Handshake struct {
+	Address, Version, Suite, Kex, CertKey string
+	PostQuantum                           bool
+	Findings                              []engine.Finding
+}
+
+// Inspect does one handshake and reports key exchange, cipher and certificate.
+func Inspect(address string, timeout time.Duration) (Handshake, error) {
 	if _, _, err := net.SplitHostPort(address); err != nil {
 		address = net.JoinHostPort(address, "443")
 	}
@@ -20,12 +27,17 @@ func ProbeTLS(address string, timeout time.Duration) ([]engine.Finding, string, 
 	cfg := &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS10}
 	conn, err := tls.DialWithDialer(&net.Dialer{Timeout: timeout}, "tcp", address, cfg)
 	if err != nil {
-		return nil, "", err
+		return Handshake{}, err
 	}
 	defer conn.Close()
 	st := conn.ConnectionState()
 
-	findings := []engine.Finding{}
+	h := Handshake{
+		Address: address,
+		Version: tls.VersionName(st.Version),
+		Suite:   tls.CipherSuiteName(st.CipherSuite),
+		Kex:     st.CurveID.String(),
+	}
 	seen := map[string]bool{}
 	add := func(id, note string, _ int) {
 		a, ok := rules.Lookup(id)
@@ -34,28 +46,36 @@ func ProbeTLS(address string, timeout time.Duration) ([]engine.Finding, string, 
 			seen[a.ID] = true
 			f := engine.NewFinding(a, address, 0)
 			f.Match = note
-			findings = append(findings, f)
+			h.Findings = append(h.Findings, f)
 		}
 	}
-
-	kex := st.CurveID.String()
 	switch {
-	case strings.Contains(kex, "MLKEM"): // post-quantum hybrid
+	case strings.Contains(h.Kex, "MLKEM"):
+		h.PostQuantum = true
 	case st.CurveID == tls.X25519:
-		add("x25519", "key exchange "+kex, 0)
+		add("x25519", "key exchange "+h.Kex, 0)
 	case st.CurveID != 0:
-		add("ecdh", "key exchange "+kex, 0)
+		add("ecdh", "key exchange "+h.Kex, 0)
 	default:
-		kex = "static RSA"
-		add("rsa", "key exchange "+kex, 0)
+		h.Kex = "static RSA"
+		add("rsa", "key exchange "+h.Kex, 0)
 	}
-	suite := tls.CipherSuiteName(st.CipherSuite)
-	if strings.Contains(suite, "AES_128") {
-		add("aes128", suite, 0)
+	if strings.Contains(h.Suite, "AES_128") {
+		add("aes128", h.Suite, 0)
 	}
 	if len(st.PeerCertificates) > 0 {
-		scanCert(st.PeerCertificates[0], 0, add)
+		leaf := st.PeerCertificates[0]
+		_, h.CertKey = keyInfo(leaf.PublicKey)
+		scanCert(leaf, 0, add)
 	}
-	summary := fmt.Sprintf("%s: %s, %s, key exchange %s", address, tls.VersionName(st.Version), suite, kex)
-	return findings, summary, nil
+	return h, nil
+}
+
+// ProbeTLS returns the findings and a one-line summary of a handshake.
+func ProbeTLS(address string, timeout time.Duration) ([]engine.Finding, string, error) {
+	h, err := Inspect(address, timeout)
+	if err != nil {
+		return nil, "", err
+	}
+	return h.Findings, fmt.Sprintf("%s: %s, %s, key exchange %s", h.Address, h.Version, h.Suite, h.Kex), nil
 }

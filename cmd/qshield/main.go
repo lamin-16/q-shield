@@ -15,9 +15,9 @@ import (
 	"github.com/lamin-16/q-shield/internal/scanners/source"
 )
 
-var version = "0.11.0"
+var version = "0.12.0"
 
-const usage = "usage: qshield version | rules | check <algorithm> | scan [--json|--sarif|--cbom|--html|--map] <path> | scan --fail-on=<level> <path> | tls <host[:port]> | roadmap <path>"
+const usage = "usage: qshield version | rules | check <algorithm> | scan [--json|--sarif|--cbom|--html|--map|--badge] <path> | scan --fail-on=<level> <path> | index <hosts-file> | tls <host[:port]> | roadmap <path>"
 
 var formats = map[string]func(io.Writer, string, int, []engine.Finding) error{
 	"--json":  report.WriteJSON,
@@ -95,6 +95,8 @@ func run(args []string, out io.Writer) int {
 		return plan(args[1], out)
 	case len(args) == 3 && args[0] == "scan" && strings.HasPrefix(args[1], "--fail-on="):
 		return gate(args[2], strings.TrimPrefix(args[1], "--fail-on="), out)
+	case len(args) == 2 && args[0] == "index":
+		return index(args[1], out)
 	case len(args) == 2 && args[0] == "tls":
 		return probe(args[1], out)
 	}

@@ -2,6 +2,7 @@
 <p align="center"><img src="docs/assets/hero.png" alt="Q-Shield in black and gold" width="420"></p>
 <p align="center">
 <img src="https://github.com/lamin-16/q-shield/actions/workflows/ci.yml/badge.svg" alt="CI">
+<img src="docs/assets/badge.svg" alt="PQC readiness">
 <img src="https://img.shields.io/badge/license-Apache--2.0-d4af37" alt="Apache 2.0">
 <img src="https://img.shields.io/badge/Go-1.25%2B-00ADD8" alt="Go 1.25+">
 <img src="https://img.shields.io/badge/NIST-FIPS%20203%20%7C%20204%20%7C%20205-8A2BE2" alt="NIST PQC">
@@ -21,12 +22,18 @@ Drawn by Q-Shield itself from the sample files in `testdata/`:
 ```bash
 make build
 ./bin/qshield scan .                       # code, certificates, SSH keys, JWT
+./bin/qshield scan --fail-on=high .        # exit 1 on high or critical (CI gate)
 ./bin/qshield scan --map . > map.svg       # animated threat map
+./bin/qshield scan --badge . > badge.svg   # readiness badge for your README
 ./bin/qshield scan --html . > report.html  # also --json --sarif --cbom
 ./bin/qshield tls cloudflare.com           # live key exchange and certificate
 ./bin/qshield roadmap .                    # prioritized migration plan
-./bin/qshield scan --fail-on=high .         # exit 1 on high or critical
+./bin/qshield index sites.txt              # probe many hosts at once
 ```
+
+## 🌐 Post-quantum web index
+
+Every Monday a workflow probes the hosts in `sites.txt` and rewrites [docs/INDEX.md](docs/INDEX.md): who negotiates a post-quantum key exchange today. Want a site added? Open a pull request on `sites.txt`.
 
 ## 🧭 Architecture map
 
@@ -35,9 +42,9 @@ flowchart LR
   A[Source code] --> E((Engine))
   B[Certificates and SSH] --> E
   C[JWT] --> E
-  D[Live TLS] --> K
+  D[Live TLS and web index] --> K
   E --> K((Rules))
-  E --> R[JSON · SARIF · CBOM · HTML · Map]
+  E --> R[JSON · SARIF · CBOM · HTML · Map · Badge]
   E --> P[Roadmap]
   R --> L[Quantum lab]
   classDef gold fill:#0b0b0f,stroke:#d4af37,color:#ffe89a,stroke-width:2px
@@ -71,7 +78,7 @@ PYTHONPATH=lab python -m qlab
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: lamin-16/q-shield@v0.11.0
+- uses: lamin-16/q-shield@v0.12.0
   with:
     fail-on: high
 ```
@@ -80,6 +87,7 @@ PYTHONPATH=lab python -m qlab
 
 - Source detection is text based: expect false positives and misses.
 - The score is a heuristic, not a certification. No findings does not mean quantum safe.
+- The web index measures key exchange from one location; certificates are listed, not scored.
 - The lab uses toy sizes. It does not show that RSA-2048 is breakable today.
 
 ## 📜 License

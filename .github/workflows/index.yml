@@ -1,0 +1,21 @@
+name: web-index
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: |
+          go run ./cmd/qshield index sites.txt > docs/INDEX.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/INDEX.md
+          git diff --cached --quiet || (git commit -m "chore: weekly post-quantum web index" && git push)
