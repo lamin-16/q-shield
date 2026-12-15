@@ -28,7 +28,9 @@ func ProbeTLS(address string, timeout time.Duration) ([]engine.Finding, string, 
 	findings := []engine.Finding{}
 	seen := map[string]bool{}
 	add := func(id, note string, _ int) {
-		if a, ok := rules.Lookup(id); ok && !seen[a.ID] {
+		a, ok := rules.Lookup(id)
+		a = role(a, note)
+		if ok && !seen[a.ID] {
 			seen[a.ID] = true
 			f := engine.NewFinding(a, address, 0)
 			f.Match = note

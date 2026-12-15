@@ -16,9 +16,11 @@ var (
 	token       = regexp.MustCompile(`[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*`)
 	separator   = regexp.MustCompile(`[-_]|(?i:with)`)
 	postQuantum = regexp.MustCompile(`(?i)ml[-_]?kem|ml[-_]?dsa|slh[-_]?dsa|kyber|dilithium|sphincs|sntrup`)
+	// authentication context: Java "SHA256withRSA" and TLS "ECDHE-RSA-..."
+	signing = regexp.MustCompile(`(?i)(md5|sha\d*)with|(^|[-_])(ecdhe|dhe)[-_]`)
 )
 
-var extensions = set(".go .py .js .mjs .ts .tsx .jsx .java .kt .cs .rb .php .rs .c .h .cpp .swift .sol .sh .yaml .yml .json .toml .conf .tf .html .vue .svelte .cjs .mojo")
+var extensions = set(".go .py .js .mjs .cjs .ts .tsx .jsx .java .kt .cs .rb .php .rs .c .h .cpp .swift .sol .sh .yaml .yml .json .toml .conf .tf .html .vue .svelte .mojo")
 
 func set(words string) map[string]bool {
 	m := map[string]bool{}
@@ -35,9 +37,13 @@ func match(word string) []rules.Algorithm {
 	if a, ok := rules.Lookup(word); ok {
 		return []rules.Algorithm{a}
 	}
+	authenticated := signing.MatchString(word)
 	var found []rules.Algorithm
 	for _, part := range separator.Split(word, -1) {
 		if a, ok := rules.Lookup(part); ok {
+			if authenticated {
+				a = a.AsSignature()
+			}
 			found = append(found, a)
 		}
 	}

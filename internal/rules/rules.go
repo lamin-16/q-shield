@@ -68,6 +68,9 @@ func buildIndex() map[string]Algorithm {
 // Lookup matches a name or alias, ignoring case, "-", "_" and spaces.
 func Lookup(name string) (Algorithm, bool) {
 	a, ok := index[normalize(name)]
+	if signatureNames[normalize(name)] {
+		a = a.AsSignature()
+	}
 	return a, ok
 }
 

@@ -25,6 +25,7 @@ make build
 ./bin/qshield scan --html . > report.html  # also --json --sarif --cbom
 ./bin/qshield tls cloudflare.com           # live key exchange and certificate
 ./bin/qshield roadmap .                    # prioritized migration plan
+./bin/qshield scan --fail-on=high .         # exit 1 on high or critical
 ```
 
 ## 🧭 Architecture map
@@ -70,7 +71,9 @@ PYTHONPATH=lab python -m qlab
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: lamin-16/q-shield@v0.10.0
+- uses: lamin-16/q-shield@v0.11.0
+  with:
+    fail-on: high
 ```
 
 ## 🔍 Honest limits

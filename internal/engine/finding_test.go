@@ -7,9 +7,9 @@ import (
 )
 
 func TestNewFinding(t *testing.T) {
-	a, ok := rules.Lookup("RS256")
+	a, ok := rules.Lookup("rsa")
 	if !ok {
-		t.Fatal("RS256 not found")
+		t.Fatal("rsa not found")
 	}
 	f := NewFinding(a, "auth.go", 7)
 	if f.RuleID != "QS-RSA" || f.Line != 7 || f.Severity != rules.Critical {

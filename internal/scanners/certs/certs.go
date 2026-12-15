@@ -43,6 +43,7 @@ func (Scanner) ScanFile(path, rel string) ([]engine.Finding, error) {
 	seen := map[string]bool{}
 	add := func(id, note string, line int) {
 		a, ok := rules.Lookup(id)
+		a = role(a, note)
 		key := fmt.Sprint(a.ID, ":", line)
 		if !ok || seen[key] {
 			return

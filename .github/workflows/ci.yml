@@ -20,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./
+        with:
+          fail-on: high
   lab:
     needs: go
     runs-on: ubuntu-latest

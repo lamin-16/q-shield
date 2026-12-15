@@ -1,0 +1,26 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  binaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: make test
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dist
+          for target in linux/amd64 linux/arm64 darwin/arm64 windows/amd64; do
+            os=${target%/*}; arch=${target#*/}; ext=""
+            if [ "$os" = windows ]; then ext=.exe; fi
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w -X main.version=${GITHUB_REF_NAME#v}" -o "dist/qshield-$os-$arch$ext" ./cmd/qshield
+          done
+          (cd dist && sha256sum qshield-* > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Q-Shield $GITHUB_REF_NAME" --generate-notes

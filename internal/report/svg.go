@@ -17,29 +17,6 @@ var colors = map[rules.Severity]string{rules.Critical: "#ff4d5e", rules.High: "#
 
 var penalty = map[rules.Severity]int{rules.Critical: 25, rules.High: 15, rules.Low: 5}
 
-// Score is a heuristic: every distinct algorithm found costs points.
-func Score(findings []engine.Finding) (int, string) {
-	score, seen := 100, map[string]bool{}
-	for _, f := range findings {
-		if !seen[f.RuleID] {
-			seen[f.RuleID] = true
-			score -= penalty[f.Severity]
-		}
-	}
-	score = max(0, score)
-	switch {
-	case score >= 90:
-		return score, "A"
-	case score >= 75:
-		return score, "B"
-	case score >= 50:
-		return score, "C"
-	case score >= 25:
-		return score, "D"
-	}
-	return score, "F"
-}
-
 func ring(i, n int, rx, ry, turn float64) [2]float64 {
 	a := 2*math.Pi*(float64(i)+turn)/float64(n) - math.Pi/2
 	return [2]float64{500 + rx*math.Cos(a), 370 + ry*math.Sin(a)}
