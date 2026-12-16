@@ -11,7 +11,7 @@ var testDirs = map[string]bool{
 	"specs": true, "e2e": true, "__mocks__": true,
 }
 
-var testFiles = []string{"*_test.go", "*.test.*", "*.spec.*", "test_*.py", "*_test.py"}
+var testFiles = []string{"*_test.go", "*.test.*", "*.spec.*", "test_*.py", "*_test.py", "test-*", "*-test.*"}
 
 // isTest reports test code, which is skipped unless QSHIELD_TESTS=1.
 func isTest(rel string, isDir bool) bool {

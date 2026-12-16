@@ -13,6 +13,9 @@ func TestIsTest(t *testing.T) {
 		{"src/__tests__", true, true},
 		{"lib/md5.test.ts", false, true},
 		{"test_util.py", false, true},
+		{"scripts/test-tls-checker.mjs", false, true},
+		{"load-test.js", false, true},
+		{"latest-news.ts", false, false},
 		{"main.go", false, false},
 		{"testdata", true, false},
 	}

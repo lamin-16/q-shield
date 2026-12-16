@@ -15,12 +15,15 @@ import (
 var (
 	token       = regexp.MustCompile(`[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*`)
 	separator   = regexp.MustCompile(`[-_]|(?i:with)`)
-	postQuantum = regexp.MustCompile(`(?i)ml[-_]?kem|ml[-_]?dsa|slh[-_]?dsa|kyber|dilithium|sphincs|sntrup`)
+	postQuantum = regexp.MustCompile(`(?i)ml[-_]?kem|ml[-_]?dsa|slh[-_]?dsa|kyber|dilithium|sphincs|sntrup|post[-_]?quantum`)
 	// authentication context: Java "SHA256withRSA" and TLS "ECDHE-RSA-..."
 	signing = regexp.MustCompile(`(?i)(md5|sha\d*)with|(^|[-_])(ecdhe|dhe)[-_]`)
 )
 
 var extensions = set(".go .py .js .mjs .cjs .ts .tsx .jsx .java .kt .cs .rb .php .rs .c .h .cpp .swift .sol .sh .yaml .yml .json .toml .conf .tf .html .vue .svelte .mojo")
+
+// hashComments lists the languages where a leading # starts a comment.
+var hashComments = set(".py .sh .rb .yaml .yml .toml .tf .conf .mojo")
 
 func set(words string) map[string]bool {
 	m := map[string]bool{}
@@ -28,6 +31,19 @@ func set(words string) map[string]bool {
 		m[w] = true
 	}
 	return m
+}
+
+// commentLine reports a line that is only a comment: it mentions, never uses.
+func commentLine(ext, text string) bool {
+	t := strings.TrimSpace(text)
+	switch {
+	case strings.HasPrefix(t, "//"), strings.HasPrefix(t, "/*"), strings.HasPrefix(t, "* "),
+		t == "*", strings.HasPrefix(t, "*/"), strings.HasPrefix(t, "<!--"):
+		return true
+	case strings.HasPrefix(t, "#"):
+		return hashComments[ext]
+	}
+	return false
 }
 
 func match(word string) []rules.Algorithm {
@@ -66,6 +82,7 @@ func (Scanner) ScanFile(path, rel string) ([]engine.Finding, error) {
 	}
 	defer f.Close()
 
+	ext := strings.ToLower(filepath.Ext(path))
 	var findings []engine.Finding
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 64*1024), 2<<20)
@@ -74,18 +91,20 @@ func (Scanner) ScanFile(path, rel string) ([]engine.Finding, error) {
 		text := sc.Text()
 		skip := suppressNext || strings.Contains(text, "qshield:ignore")
 		suppressNext = strings.Contains(text, "qshield:ignore-next-line")
-		if skip {
+		if skip || commentLine(ext, text) {
 			continue
 		}
+		pq := postQuantum.MatchString(text)
 		seen := map[string]bool{}
 		for _, word := range token.FindAllString(text, -1) {
 			for _, a := range match(word) {
-				if !seen[a.ID] {
-					seen[a.ID] = true
-					finding := engine.NewFinding(a, rel, line)
-					finding.Match = word
-					findings = append(findings, finding)
+				if (pq && a.ID == "dsa") || seen[a.ID] {
+					continue
 				}
+				seen[a.ID] = true
+				finding := engine.NewFinding(a, rel, line)
+				finding.Match = word
+				findings = append(findings, finding)
 			}
 		}
 	}
