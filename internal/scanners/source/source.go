@@ -47,7 +47,7 @@ func commentLine(ext, text string) bool {
 }
 
 func match(word string) []rules.Algorithm {
-	if postQuantum.MatchString(word) {
+	if postQuantum.MatchString(word) || plainName(word) {
 		return nil
 	}
 	if a, ok := rules.Lookup(word); ok {
