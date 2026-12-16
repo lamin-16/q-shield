@@ -15,9 +15,9 @@ import (
 	"github.com/lamin-16/q-shield/internal/scanners/source"
 )
 
-var version = "0.12.0"
+var version = "0.13.0"
 
-const usage = "usage: qshield version | rules | check <algorithm> | scan [--json|--sarif|--cbom|--html|--map|--badge] <path> | scan --fail-on=<level> <path> | index <hosts-file> | tls <host[:port]> | roadmap <path>"
+const usage = "usage: qshield version | rules | check <algorithm> | scan [--json|--sarif|--cbom|--html|--map|--badge] <path> | scan --fail-on=<level> <path> | roadmap <path> | index <hosts-file> | tls <host[:port]>"
 
 var formats = map[string]func(io.Writer, string, int, []engine.Finding) error{
 	"--json":  report.WriteJSON,
@@ -42,10 +42,7 @@ func scan(path, format string, out io.Writer) int {
 			return 2
 		}
 	} else {
-		for _, f := range findings {
-			fmt.Fprintf(out, "%-8s %-14s %s:%d (%s)\n", f.Severity, f.Algorithm, f.File, f.Line, f.Match)
-		}
-		fmt.Fprintf(out, "%d findings in %d files\n", len(findings), files)
+		printFindings(out, findings, files)
 	}
 	if len(findings) > 0 {
 		return 1
@@ -89,12 +86,12 @@ func run(args []string, out io.Writer) int {
 		return 1
 	case len(args) == 2 && args[0] == "scan":
 		return scan(args[1], "", out)
+	case len(args) == 3 && args[0] == "scan" && strings.HasPrefix(args[1], "--fail-on="):
+		return gate(args[2], strings.TrimPrefix(args[1], "--fail-on="), out)
 	case len(args) == 3 && args[0] == "scan" && formats[args[1]] != nil:
 		return scan(args[2], args[1], out)
 	case len(args) == 2 && args[0] == "roadmap":
 		return plan(args[1], out)
-	case len(args) == 3 && args[0] == "scan" && strings.HasPrefix(args[1], "--fail-on="):
-		return gate(args[2], strings.TrimPrefix(args[1], "--fail-on="), out)
 	case len(args) == 2 && args[0] == "index":
 		return index(args[1], out)
 	case len(args) == 2 && args[0] == "tls":

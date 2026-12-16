@@ -85,7 +85,7 @@ PYTHONPATH=lab python -m qlab
 
 ## 🔍 Honest limits
 
-- Source detection is text based: expect false positives and misses.
+- Source detection is text based: expect false positives and misses.  See [docs/QUIET.md](docs/QUIET.md).
 - The score is a heuristic, not a certification. No findings does not mean quantum safe.
 - The web index measures key exchange from one location; certificates are listed, not scored.
 - The lab uses toy sizes. It does not show that RSA-2048 is breakable today.

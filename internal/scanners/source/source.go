@@ -57,6 +57,8 @@ func (Scanner) Wants(name string) bool {
 	return extensions[strings.ToLower(filepath.Ext(name))] || name == "sshd_config" || name == "ssh_config"
 }
 
+// ScanFile reads one file. A "qshield:ignore" mark silences its own line and
+// "qshield:ignore-next-line" also silences the line below it.
 func (Scanner) ScanFile(path, rel string) ([]engine.Finding, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -67,9 +69,16 @@ func (Scanner) ScanFile(path, rel string) ([]engine.Finding, error) {
 	var findings []engine.Finding
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 64*1024), 2<<20)
+	suppressNext := false
 	for line := 1; sc.Scan(); line++ {
+		text := sc.Text()
+		skip := suppressNext || strings.Contains(text, "qshield:ignore")
+		suppressNext = strings.Contains(text, "qshield:ignore-next-line")
+		if skip {
+			continue
+		}
 		seen := map[string]bool{}
-		for _, word := range token.FindAllString(sc.Text(), -1) {
+		for _, word := range token.FindAllString(text, -1) {
 			for _, a := range match(word) {
 				if !seen[a.ID] {
 					seen[a.ID] = true

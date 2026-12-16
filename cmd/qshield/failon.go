@@ -25,12 +25,11 @@ func gate(path, level string, out io.Writer) int {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 2
 	}
+	printFindings(out, findings, files)
 	worst := 0
 	for _, f := range findings {
-		fmt.Fprintf(out, "%-8s %-14s %s:%d (%s)\n", f.Severity, f.Algorithm, f.File, f.Line, f.Match)
 		worst = max(worst, rank[string(f.Severity)])
 	}
-	fmt.Fprintf(out, "%d findings in %d files\n", len(findings), files)
 	if worst >= limit {
 		return 1
 	}
