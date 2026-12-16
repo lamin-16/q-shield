@@ -27,7 +27,7 @@ func Run(root string, scanners ...Scanner) ([]Finding, int, error) {
 		return nil, 0, err
 	}
 	findings := []Finding{}
-	files, skipped, tests := 0, 0, 0
+	files, skipped, tests, prose := 0, 0, 0, 0
 	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -44,6 +44,10 @@ func Run(root string, scanners ...Scanner) ([]Finding, int, error) {
 					return fs.SkipDir
 				}
 				return nil
+			}
+			if isProse(rel, d.IsDir()) {
+				prose++
+				return fs.SkipDir
 			}
 			if isTest(rel, d.IsDir()) {
 				tests++
@@ -87,10 +91,13 @@ func Run(root string, scanners ...Scanner) ([]Finding, int, error) {
 		return nil
 	})
 	if skipped > 0 {
-		fmt.Fprintf(os.Stderr, "qshield: %d paths skipped by %s\n", skipped, ignoreFile)
+		fmt.Fprintf(os.Stderr, "qshield: %d paths skipped by ignore rules\n", skipped)
 	}
 	if tests > 0 {
 		fmt.Fprintf(os.Stderr, "qshield: %d test paths skipped (QSHIELD_TESTS=1 includes them)\n", tests)
+	}
+	if prose > 0 {
+		fmt.Fprintf(os.Stderr, "qshield: %d translation folders skipped (QSHIELD_PROSE=1 includes them)\n", prose)
 	}
 	return findings, files, err
 }

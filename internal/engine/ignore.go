@@ -12,13 +12,9 @@ import (
 
 const ignoreFile = ".qshieldignore"
 
-// loadIgnore reads the patterns from root's .qshieldignore, if there is one.
-func loadIgnore(root string) ([]string, error) {
-	info, err := os.Stat(root)
-	if err != nil || !info.IsDir() {
-		return nil, nil // Run reports a missing root itself
-	}
-	data, err := os.ReadFile(filepath.Join(root, ignoreFile))
+// readPatterns reads one pattern file; a missing file is not an error.
+func readPatterns(file string) ([]string, error) {
+	data, err := os.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -32,9 +28,33 @@ func loadIgnore(root string) ([]string, error) {
 			continue
 		}
 		if _, err := path.Match(line, ""); err != nil {
-			return nil, fmt.Errorf("%s: bad pattern %q: %w", ignoreFile, line, err)
+			return nil, fmt.Errorf("%s: bad pattern %q: %w", file, line, err)
 		}
 		patterns = append(patterns, line)
+	}
+	return patterns, nil
+}
+
+// loadIgnore reads root's .qshieldignore and, if set, the file named by
+// QSHIELD_IGNORE_FILE, which lives outside the scanned project.
+func loadIgnore(root string) ([]string, error) {
+	var patterns []string
+	if info, err := os.Stat(root); err == nil && info.IsDir() {
+		p, err := readPatterns(filepath.Join(root, ignoreFile))
+		if err != nil {
+			return nil, err
+		}
+		patterns = p
+	}
+	if extra := os.Getenv("QSHIELD_IGNORE_FILE"); extra != "" {
+		if _, err := os.Stat(extra); err != nil {
+			return nil, err
+		}
+		p, err := readPatterns(extra)
+		if err != nil {
+			return nil, err
+		}
+		patterns = append(patterns, p...)
 	}
 	return patterns, nil
 }
