@@ -75,7 +75,7 @@ func (Scanner) Wants(name string) bool {
 
 // ScanFile reads one file. A "qshield:ignore" mark silences its own line and
 // "qshield:ignore-next-line" also silences the line below it.
-func (Scanner) ScanFile(path, rel string) ([]engine.Finding, error) {
+func (Scanner) scanText(path, rel string) ([]engine.Finding, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err

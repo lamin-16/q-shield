@@ -11,3 +11,7 @@ Q-Shield reads names, not intent, so a word in a string, a translation or a hash
 7. Repeated hits in one file are collapsed in the table and the roadmap. JSON, SARIF and CBOM keep every occurrence.
 
 Skipped paths are counted on stderr, and inline marks stay visible in code review.
+
+## Go files
+
+Go files are read with the Go parser: only imports and calls count, so comments and strings never trigger a finding. RSA is rated as a signature when a file only signs and verifies.

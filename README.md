@@ -20,7 +20,7 @@ Drawn by Q-Shield itself from the sample files in `testdata/`:
 ## ⚡ Quick start
 
 ```bash
-make build
+make build                                  # or: go install github.com/lamin-16/q-shield/cmd/qshield@latest
 ./bin/qshield scan .                       # code, certificates, SSH keys, JWT
 ./bin/qshield scan --fail-on=high .        # exit 1 on high or critical (CI gate)
 ./bin/qshield scan --map . > map.svg       # animated threat map
@@ -78,7 +78,7 @@ PYTHONPATH=lab python -m qlab
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: lamin-16/q-shield@v0.16.0
+- uses: lamin-16/q-shield@v0.17.0
   with:
     fail-on: high
     upload-sarif: true  # needs permissions: security-events: write
