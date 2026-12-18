@@ -78,9 +78,10 @@ PYTHONPATH=lab python -m qlab
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: lamin-16/q-shield@v0.15.1
+- uses: lamin-16/q-shield@v0.16.0
   with:
     fail-on: high
+    upload-sarif: true  # needs permissions: security-events: write
 ```
 
 ## 🔍 Honest limits

@@ -15,7 +15,7 @@ import (
 	"github.com/lamin-16/q-shield/internal/scanners/source"
 )
 
-var version = "0.15.1"
+var version = "0.16.0"
 
 const usage = "usage: qshield version | rules | check <algorithm> | scan [--json|--sarif|--cbom|--html|--map|--badge] <path> | scan --fail-on=<level> <path> | roadmap <path> | index <hosts-file> | tls <host[:port]>"
 

@@ -2,11 +2,14 @@ name: Q-Shield PQC Scan
 description: Scan a repository for quantum-vulnerable cryptography
 inputs:
   path:
-    description: Directory to scan
+    description: Directory to scan. Use "." with upload-sarif so file paths match the repository.
     default: "."
   fail-on:
     description: Fail the job at this severity or above (low, high, critical). Empty never fails.
     default: ""
+  upload-sarif:
+    description: Send results to GitHub code scanning. Needs the security-events write permission.
+    default: "false"
 runs:
   using: composite
   steps:
@@ -17,7 +20,6 @@ runs:
     - shell: bash
       env:
         SCAN_PATH: ${{ inputs.path }}
-        FAIL_ON: ${{ inputs.fail-on }}
       run: |
         (cd "$GITHUB_ACTION_PATH" && go build -o "$RUNNER_TEMP/qshield" ./cmd/qshield)
         out="$RUNNER_TEMP/qshield-reports"
@@ -27,9 +29,12 @@ runs:
           "$RUNNER_TEMP/qshield" scan "--${pair%%:*}" "$SCAN_PATH" > "$out/${pair#*:}" || code=$?
           [ "$code" -le 1 ] || exit "$code"
         done
-        if [ -n "$FAIL_ON" ]; then
-          "$RUNNER_TEMP/qshield" scan "--fail-on=$FAIL_ON" "$SCAN_PATH"
-        fi
+    - uses: github/codeql-action/upload-sarif@v4
+      if: always() && inputs.upload-sarif == 'true'
+      continue-on-error: true
+      with:
+        sarif_file: ${{ runner.temp }}/qshield-reports/report.sarif
+        category: q-shield
     - uses: actions/upload-artifact@v6
       if: always()
       continue-on-error: true
@@ -37,3 +42,11 @@ runs:
         name: qshield-reports
         retention-days: 1
         path: ${{ runner.temp }}/qshield-reports
+    - shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        if [ -n "$FAIL_ON" ]; then
+          "$RUNNER_TEMP/qshield" scan "--fail-on=$FAIL_ON" "$SCAN_PATH"
+        fi
