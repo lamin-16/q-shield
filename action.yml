@@ -35,7 +35,7 @@ runs:
       with:
         sarif_file: ${{ runner.temp }}/qshield-reports/report.sarif
         category: q-shield
-    - uses: actions/upload-artifact@v6
+    - uses: actions/upload-artifact@v7
       if: always()
       continue-on-error: true
       with:
