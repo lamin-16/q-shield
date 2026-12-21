@@ -1,6 +1,6 @@
 # Post-quantum web index
 
-Updated 2026-12-16 UTC. 38 of 43 hosts negotiated a post-quantum key exchange (88%).
+Updated 2026-12-21 UTC. 38 of 43 hosts negotiated a post-quantum key exchange (88%).
 
 | | Host | Key exchange | TLS | Certificate |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ Updated 2026-12-16 UTC. 38 of 43 hosts negotiated a post-quantum key exchange (8
 | ✅ | microsoft.com | X25519MLKEM768 | TLS 1.3 | RSA-2048 |
 | ✅ | mozilla.org | X25519MLKEM768 | TLS 1.3 | RSA-2048 |
 | ✅ | netlify.com | X25519MLKEM768 | TLS 1.3 | ECDSA P-256 |
-| ✅ | nist.gov | X25519MLKEM768 | TLS 1.3 | ECDSA P-384 |
+| ✅ | nist.gov | X25519MLKEM768 | TLS 1.3 | ECDSA P-256 |
 | ✅ | nodejs.org | X25519MLKEM768 | TLS 1.3 | ECDSA P-256 |
 | ✅ | npmjs.com | X25519MLKEM768 | TLS 1.3 | ECDSA P-256 |
 | ✅ | openai.com | X25519MLKEM768 | TLS 1.3 | ECDSA P-256 |
