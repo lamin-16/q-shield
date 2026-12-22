@@ -70,7 +70,7 @@ func match(word string) []rules.Algorithm {
 type Scanner struct{}
 
 func (Scanner) Wants(name string) bool {
-	return extensions[strings.ToLower(filepath.Ext(name))] || name == "sshd_config" || name == "ssh_config"
+	return extensions[strings.ToLower(filepath.Ext(name))] || name == "sshd_config" || name == "ssh_config" || name == "go.mod"
 }
 
 // ScanFile reads one file. A "qshield:ignore" mark silences its own line and

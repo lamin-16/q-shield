@@ -55,7 +55,7 @@ func suppressed(lines []string, line int) bool {
 
 // ScanFile reads Go files through the parser (imports and calls only, so
 // comments and strings never count) and every other file as text.
-func (s Scanner) ScanFile(file, rel string) ([]engine.Finding, error) {
+func (s Scanner) scanGo(file, rel string) ([]engine.Finding, error) {
 	if !strings.HasSuffix(file, ".go") {
 		return s.scanText(file, rel)
 	}

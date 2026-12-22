@@ -15,3 +15,7 @@ Skipped paths are counted on stderr, and inline marks stay visible in code revie
 ## Go files
 
 Go files are read with the Go parser: only imports and calls count, so comments and strings never trigger a finding. RSA is rated as a signature when a file only signs and verifies.
+
+## Go modules
+
+A program (a main package that imports net/http or crypto/tls) whose go.mod says go older than 1.24 is flagged at the go line, because Go only offers the post-quantum key exchange by default from 1.24. Libraries are not flagged: the main module decides. Raise the line after testing, or write `// qshield:ignore` after it if you disable the exchange on purpose.
